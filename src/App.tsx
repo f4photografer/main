@@ -46,7 +46,6 @@ const labelEll = (W: number, H: number, mob: boolean): Ell => ({
   ry: H * (mob ? 0.295 : 0.335),
 });
 
-const heroSrc = (p: Photo) => `https://picsum.photos/seed/f4x${p.idx}/560/372`;
 const groupHero = (g: GroupDef): HeroState => ({
   photo: g.photos[0],
   title: g.label,
@@ -439,7 +438,14 @@ export default function App() {
               cardEls.current[i] = el;
             }}
             className="card"
-            style={{ backgroundImage: `url(${p.thumb})` }}
+            style={
+              {
+                backgroundImage: `url(${p.src})`,
+                backgroundSize: `${p.crop.size}%`,
+                backgroundPosition: `${p.crop.x}% ${p.crop.y}%`,
+                '--tone': p.tone,
+              } as React.CSSProperties
+            }
             role="button"
             aria-label={`Untitled, ${pad3(p.gIndex)} — ${p.genre}, ${p.year}`}
             onMouseEnter={() => enterPhoto(p)}
@@ -481,7 +487,14 @@ export default function App() {
               aria-label={`Open ${hero.caption}`}
               onClick={() => openPhoto(hero.photo)}
             >
-              <img src={heroSrc(hero.photo)} alt={hero.title} />
+              <img
+                src={hero.photo.src}
+                alt={hero.title}
+                style={{
+                  objectPosition: `${hero.photo.crop.x}% ${hero.photo.crop.y}%`,
+                  filter: hero.photo.tone,
+                }}
+              />
             </div>
             <div className="hero-cap">{hero.caption}</div>
           </div>
@@ -499,11 +512,12 @@ export default function App() {
             <h2 className="dtitle">Untitled, {pad3(detailPhoto.gIndex)}</h2>
             <div className="dimg">
               <img
-                src={detailPhoto.full}
+                src={detailPhoto.src}
                 alt={`Untitled, ${pad3(detailPhoto.gIndex)} — ${detailPhoto.genre}`}
+                style={{ filter: detailPhoto.tone }}
               />
             </div>
-            <a className="flink" href={detailPhoto.full} target="_blank" rel="noreferrer">
+            <a className="flink" href={detailPhoto.src} target="_blank" rel="noreferrer">
               View full frame ↗
             </a>
             <div className="meta">

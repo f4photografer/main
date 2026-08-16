@@ -193,11 +193,13 @@ img {
   box-shadow:
     0 1px 3px rgba(18, 18, 18, 0.1),
     0 0 0 1px rgba(18, 18, 18, 0.05);
+  filter: var(--tone, none);
   cursor: pointer;
   will-change: transform;
   transition:
     transform 0.5s var(--ease-snap),
     box-shadow 0.3s ease,
+    filter 0.35s ease,
     opacity 0.6s ease;
 }
 
@@ -205,6 +207,7 @@ img {
   box-shadow:
     0 12px 32px rgba(18, 18, 18, 0.2),
     0 0 0 1.5px var(--accent);
+  filter: var(--tone, none) brightness(1.08);
 }
 
 .stage.morph .card {
