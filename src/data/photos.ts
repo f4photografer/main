@@ -1,11 +1,26 @@
 /*
- * The f4photografer archive: 155 frames organized as 10 shot series
- * (two per genre). Each frame is a deterministic crop + tone pass over
- * its series capture, the way a contact sheet pulls variants from a roll.
+ * The f4photografer archive.
  *
- * TO USE YOUR REAL CAPTURES: replace the `src` of each entry in SERIES
- * with your own file (and adjust `year` / `frames` if you like). The
- * ring, filters and detail view rebuild automatically.
+ * ── HOW TO PUT YOUR OWN PHOTOS IN ──────────────────────────────────────
+ * 1. Get a direct URL for each photo. Two easy ways:
+ *
+ *    a) Host them (Imgur, ImgBB, Cloudinary, GitHub, your own CDN) and
+ *       paste the direct link — it must end in .jpg / .png / .webp
+ *       (no Google Drive / WhatsApp share links).
+ *
+ *    b) If you run a copy of this project yourself, drop the files into
+ *       the `public/images/` folder and reference them as
+ *       '/images/my-photo.jpg' — Vite serves that folder as-is.
+ *
+ * 2. Add one line per photo to YOUR_PHOTOS below. Only `src` is required;
+ *    genre / year / light / fmt are optional and fall back to sensible
+ *    defaults. You can paste URLs to me in chat too and I'll fill this in.
+ *
+ * 3. Done. The ring, sector labels, hero panel, filters and frame count
+ *    all rebuild automatically from this list — no other file needs
+ *    touching. The demo series below is used only while YOUR_PHOTOS is
+ *    empty.
+ * ───────────────────────────────────────────────────────────────────────
  */
 
 export type Genre =
@@ -19,6 +34,26 @@ export type FilterKey = 'genre' | 'year' | 'fmt' | 'light';
 export type Fmt = 'Landscape' | 'Portrait' | 'Square';
 export type Light = 'Day' | 'Night';
 
+export interface YourPhoto {
+  src: string; // direct URL or '/images/file.jpg'
+  thumb?: string; // optional small copy (~360px) for the ring; defaults to src
+  genre?: Genre; // defaults to 'Sky & Light'
+  year?: string; // e.g. '2024' — defaults to 'Undated'
+  light?: Light; // defaults to 'Day'
+  fmt?: Fmt; // defaults to 'Landscape'
+}
+
+/* ── YOUR PHOTOS — one line per capture ─────────────────────────────── */
+
+export const YOUR_PHOTOS: YourPhoto[] = [
+  // examples — replace with your own:
+  // { src: '/images/misty-morning.jpg',  genre: 'Sky & Light',       year: '2024', light: 'Day',   fmt: 'Landscape' },
+  // { src: 'https://i.imgur.com/aBc12.jpg', genre: 'Urban & Night',  year: '2025', light: 'Night', fmt: 'Portrait'  },
+  // { src: '/images/dew.jpg',            genre: 'Macro & Nature',    year: '2024' },
+];
+
+/* ──────────────────────────────────────────────────────────────────── */
+
 export interface Crop {
   size: number; // background-size %, 100 = full frame, higher = tighter crop
   x: number; // 0..100
@@ -28,15 +63,16 @@ export interface Crop {
 export interface Photo {
   idx: number; // stable index in PHOTOS
   id: string;
-  series: string; // series slug, e.g. 'sky-a'
+  series?: string; // demo archive only
   genre: Genre;
-  year: string; // '2022'..'2025' | 'Undated'
-  fmt: Fmt; // derived from the capture's aspect ratio
-  light: Light; // derived from average brightness
+  year: string;
+  fmt: Fmt;
+  light: Light;
   gIndex: number; // 1-based index within its genre (catalog number)
-  src: string; // the series capture
-  crop: Crop; // per-frame crop of the capture
-  tone: string; // per-frame CSS filter (subtle develop variance)
+  src: string;
+  thumb?: string; // small copy for the ring; falls back to src
+  crop?: Crop; // demo archive only — your photos render full-frame
+  tone?: string; // demo archive only — your photos render untouched
 }
 
 export interface GroupDef {
@@ -55,7 +91,7 @@ interface SeriesDef {
   src: string;
 }
 
-/* ---------- the ten series captures ---------- */
+/* ---------- demo archive: ten generated series captures ---------- */
 
 const SERIES: SeriesDef[] = [
   {
@@ -150,9 +186,16 @@ const SERIES: SeriesDef[] = [
   },
 ];
 
-const GROUP_ORDERS: Record<FilterKey, string[]> = {
-  genre: ['Sky & Light', 'Macro & Nature', 'Urban & Night', 'Still Life', 'Abstract & Texture'],
-  year: ['2022', '2023', '2024', '2025', 'Undated'], // chronological, Undated last
+const GENRE_ORDER: Genre[] = [
+  'Sky & Light',
+  'Macro & Nature',
+  'Urban & Night',
+  'Still Life',
+  'Abstract & Texture',
+];
+
+const STATIC_ORDERS: Record<Exclude<FilterKey, 'year'>, string[]> = {
+  genre: [...GENRE_ORDER],
   fmt: ['Landscape', 'Portrait', 'Square'],
   light: ['Day', 'Night'],
 };
@@ -164,7 +207,7 @@ export const FILTERS: { key: FilterKey; label: string }[] = [
   { key: 'light', label: 'Light' },
 ];
 
-/* Deterministic PRNG so the archive is identical on every load. */
+/* Deterministic PRNG so the demo archive is identical on every load. */
 function mulberry32(seed: number) {
   let a = seed | 0;
   return () => {
@@ -178,9 +221,31 @@ function mulberry32(seed: number) {
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 function buildPhotos(): Photo[] {
-  const rnd = mulberry32(0xf4_2022);
-  const out: Photo[] = [];
   const gCounter: Record<string, number> = {};
+  const out: Photo[] = [];
+
+  /* your photos: one unique frame per line, rendered untouched */
+  if (YOUR_PHOTOS.length > 0) {
+    YOUR_PHOTOS.forEach((yp, i) => {
+      const genre = yp.genre ?? 'Sky & Light';
+      gCounter[genre] = (gCounter[genre] ?? 0) + 1;
+      out.push({
+        idx: i,
+        id: `you-${String(i + 1).padStart(3, '0')}`,
+        genre,
+        year: yp.year ?? 'Undated',
+        fmt: yp.fmt ?? 'Landscape',
+        light: yp.light ?? 'Day',
+        gIndex: gCounter[genre],
+        src: yp.src,
+        thumb: yp.thumb,
+      });
+    });
+    return out;
+  }
+
+  /* demo archive: deterministic crops + tone passes over the series */
+  const rnd = mulberry32(0xf4_2022);
   let idx = 0;
   for (const s of SERIES) {
     for (let k = 0; k < s.frames; k++) {
@@ -214,13 +279,24 @@ export const PHOTOS: Photo[] = buildPhotos();
 
 export const pad3 = (n: number) => String(n).padStart(3, '0');
 
-/** Bucket the archive by a filter field, in the field's canonical order. */
+/** Bucket the archive by a filter field, in a sensible order for that field. */
 export function makeGroups(filter: FilterKey): GroupDef[] {
-  const order = GROUP_ORDERS[filter];
   const map = new Map<string, Photo[]>();
-  for (const v of order) map.set(v, []);
-  for (const p of PHOTOS) map.get(p[filter])?.push(p);
-  return order
-    .filter((v) => (map.get(v) ?? []).length > 0)
-    .map((v) => ({ key: v, label: v, photos: map.get(v)! }));
+  for (const p of PHOTOS) {
+    const v = p[filter];
+    if (!map.has(v)) map.set(v, []);
+    map.get(v)!.push(p);
+  }
+
+  let order: string[];
+  if (filter === 'year') {
+    // chronological, whatever years exist; 'Undated' always last
+    const years = [...map.keys()].filter((y) => y !== 'Undated').sort();
+    order = map.has('Undated') ? [...years, 'Undated'] : years;
+  } else {
+    order = STATIC_ORDERS[filter].filter((v) => map.has(v));
+    for (const v of map.keys()) if (!order.includes(v)) order.push(v);
+  }
+
+  return order.map((v) => ({ key: v, label: v, photos: map.get(v)! }));
 }

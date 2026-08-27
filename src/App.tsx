@@ -440,10 +440,11 @@ export default function App() {
             className="card"
             style={
               {
-                backgroundImage: `url(${p.src})`,
-                backgroundSize: `${p.crop.size}%`,
-                backgroundPosition: `${p.crop.x}% ${p.crop.y}%`,
-                '--tone': p.tone,
+                backgroundImage: `url(${p.thumb ?? p.src})`,
+                ...(p.crop
+                  ? { backgroundSize: `${p.crop.size}%`, backgroundPosition: `${p.crop.x}% ${p.crop.y}%` }
+                  : {}),
+                ...(p.tone ? { '--tone': p.tone } : {}),
               } as React.CSSProperties
             }
             role="button"
@@ -491,8 +492,10 @@ export default function App() {
                 src={hero.photo.src}
                 alt={hero.title}
                 style={{
-                  objectPosition: `${hero.photo.crop.x}% ${hero.photo.crop.y}%`,
-                  filter: hero.photo.tone,
+                  objectPosition: hero.photo.crop
+                    ? `${hero.photo.crop.x}% ${hero.photo.crop.y}%`
+                    : undefined,
+                  filter: hero.photo.tone || undefined,
                 }}
               />
             </div>
