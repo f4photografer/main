@@ -93,6 +93,32 @@ export default function App() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [userRecs, setUserRecs] = useState<UserPhoto[] | null>(null);
   const [loadOpen, setLoadOpen] = useState(false);
+  const [studio, setStudio] = useState(
+    () => typeof window !== 'undefined' && window.location.hash === '#studio'
+  );
+
+  /* studio mode is for the photographer only — enter via #studio in the URL
+     or by pressing Shift+U. Visitors never see it. */
+  useEffect(() => {
+    const onHash = () => setStudio(window.location.hash === '#studio');
+    const onKey = (e: KeyboardEvent) => {
+      if (e.shiftKey && (e.key === 'U' || e.key === 'u')) {
+        e.preventDefault();
+        setStudio((s) => {
+          const next = !s;
+          if (next) window.location.hash = '#studio';
+          else if (window.location.hash === '#studio') window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          return next;
+        });
+      }
+    };
+    window.addEventListener('hashchange', onHash);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
 
   /* the live archive — captures loaded through the Load panel override the demo roll */
   const archive = useMemo(() => (userRecs ? recordsToPhotos(userRecs) : PHOTOS), [userRecs]);
@@ -572,7 +598,6 @@ export default function App() {
           <a href="https://ig.me/m/f4photografer" target="_blank" rel="noreferrer">
             Contact
           </a>
-          <button onClick={() => setLoadOpen(true)}>Load</button>
         </nav>
         <div className="loc">
           <span className="dot" />
@@ -594,24 +619,41 @@ export default function App() {
             </button>
           ))}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-          <button
-            className="loadbtn"
-            onClick={() => setLoadOpen(true)}
-            title="Load your photos into the ring"
-            aria-label="Load your photos"
-          >
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <div className="frames">
+          {archive.length} FRAMES<span className="est"> · EST. 2022</span>
+        </div>
+      </footer>
+
+      {/* ---------- studio toolbar (owner only, never shown to visitors) ---------- */}
+      {studio && (
+        <div className="studio" role="toolbar" aria-label="Studio mode">
+          <span className="studio-tag">
+            <span className="studio-dot" />
+            STUDIO
+          </span>
+          <button className="studio-load" onClick={() => setLoadOpen(true)}>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
               <path d="M8 10.5V2.5M8 2.5 5 5.5M8 2.5l3 3" />
               <path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2" />
             </svg>
-            load
+            Upload photos
           </button>
-          <div className="frames">
-            {archive.length} FRAMES<span className="est"> · EST. 2022</span>
-          </div>
+          <span className="studio-count mono">
+            {userRecs ? `${userRecs.length} yours` : 'demo roll'}
+          </span>
+          <button
+            className="studio-exit"
+            onClick={() => {
+              setStudio(false);
+              if (window.location.hash === '#studio')
+                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            }}
+            title="Exit studio mode (Shift+U)"
+          >
+            Exit
+          </button>
         </div>
-      </footer>
+      )}
 
       {/* ---------- intro bloom title ---------- */}
       {!titleGone && (

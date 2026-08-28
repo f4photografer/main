@@ -795,26 +795,87 @@ img {
   }
 }
 
-/* ---------- load-your-work panel ---------- */
+/* ---------- studio toolbar (owner only) ---------- */
 
-.loadbtn {
+.studio {
+  position: fixed;
+  bottom: calc(var(--footer-h) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1100;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 18px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 4px;
+  padding: 10px 16px;
+  box-shadow: 0 18px 46px rgba(18, 18, 18, 0.32);
+  animation: modalIn 0.5s var(--ease-big);
+  max-width: calc(100vw - 24px);
+}
+.studio-tag {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-family: var(--font-m);
   font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding: 6px 2px;
-  border-bottom: 1.5px solid transparent;
-  transition:
-    color 0.25s ease,
-    border-color 0.25s ease;
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.82);
 }
-.loadbtn:hover {
-  color: var(--accent);
-  border-color: var(--accent);
+.studio-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+.studio-load {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 3px;
+  padding: 8px 14px;
+  transition:
+    filter 0.25s ease,
+    transform 0.25s var(--ease-snap);
+}
+.studio-load:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.studio-count {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+}
+.studio-exit {
+  font-family: var(--font-m);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+  padding-left: 14px;
+  transition: color 0.25s ease;
+}
+.studio-exit:hover {
+  color: #fff;
+}
+@media (max-width: 720px) {
+  .studio {
+    gap: 12px;
+    padding: 9px 12px;
+  }
+  .studio-count {
+    display: none;
+  }
 }
 
 .modal.tall {
