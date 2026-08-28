@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { FILTERS, makeGroups, pad3, PHOTOS } from './data/photos';
-import type { FilterKey, GroupDef, Photo } from './data/photos';
+import { FILTERS, makeGroups, pad3, PHOTOS, recordsToPhotos } from './data/photos';
+import type { FilterKey, GroupDef, Photo, UserPhoto } from './data/photos';
 import { angleAtArc, arcAtAngle, buildLUT, foreshorten, tangentDeg } from './lib/ring';
+import { dbGetAll } from './lib/idb';
+import UploadModal from './components/UploadModal';
 
 type View = 'home' | 'detail';
 
@@ -89,6 +91,31 @@ export default function App() {
   const [titleBye, setTitleBye] = useState(false);
   const [titleGone, setTitleGone] = useState(reduced);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [userRecs, setUserRecs] = useState<UserPhoto[] | null>(null);
+  const [loadOpen, setLoadOpen] = useState(false);
+
+  /* the live archive — captures loaded through the Load panel override the demo roll */
+  const archive = useMemo(() => (userRecs ? recordsToPhotos(userRecs) : PHOTOS), [userRecs]);
+  const archiveRef = useRef(archive);
+  archiveRef.current = archive;
+
+  /* pick up captures persisted in this browser */
+  useEffect(() => {
+    dbGetAll()
+      .then((recs) => {
+        if (recs.length) setUserRecs(recs);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  /* re-seat the whole ring when the archive source changes */
+  useEffect(() => {
+    sim.prevRot = new Float64Array(archive.length);
+    sim.dirty = true;
+    setGroups(makeGroups(filterRef.current, archive));
+    setHero({ photo: archive[0], title: 'f4photografer', caption: 'Selected work' });
+    setHovering(false);
+  }, [archive]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------- refs ---------- */
   const stageRef = useRef<HTMLDivElement>(null);
@@ -129,7 +156,7 @@ export default function App() {
     (mode: 'start' | 'bloom' | 'run' = 'run') => {
       const { base, ell, drift } = sim;
       if (!base) return;
-      for (let i = 0; i < PHOTOS.length; i++) {
+      for (let i = 0; i < archiveRef.current.length; i++) {
         const el = cardEls.current[i];
         if (!el) continue;
         const th = base[i] + drift;
@@ -186,11 +213,11 @@ export default function App() {
       const H = stage.clientHeight;
       const mob = W < MOBILE_W;
       const ell = v === 'detail' ? detEll(W, H, mob) : homeEll(W, H, mob);
-      const gs = makeGroups(f);
+      const gs = makeGroups(f, archiveRef.current);
 
       const lut = buildLUT(ell.rx, ell.ry);
       const start = arcAtAngle(lut, -Math.PI / 2); // start at 12 o'clock, clockwise
-      const total = PHOTOS.length;
+      const total = archiveRef.current.length;
       const base = new Float64Array(total);
       const labelAngles: number[] = [];
       let acc = start;
@@ -431,7 +458,7 @@ export default function App() {
         <span className="readout ro-br">© 2022–2026 f4photografer</span>
 
         {/* the fan ring — 155 cards, created once, restyled per frame */}
-        {PHOTOS.map((p, i) => (
+        {archive.map((p, i) => (
           <div
             key={p.id}
             ref={(el) => {
@@ -545,6 +572,7 @@ export default function App() {
           <a href="https://ig.me/m/f4photografer" target="_blank" rel="noreferrer">
             Contact
           </a>
+          <button onClick={() => setLoadOpen(true)}>Load</button>
         </nav>
         <div className="loc">
           <span className="dot" />
@@ -566,8 +594,22 @@ export default function App() {
             </button>
           ))}
         </div>
-        <div className="frames">
-          {PHOTOS.length} FRAMES<span className="est"> · EST. 2022</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+          <button
+            className="loadbtn"
+            onClick={() => setLoadOpen(true)}
+            title="Load your photos into the ring"
+            aria-label="Load your photos"
+          >
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d="M8 10.5V2.5M8 2.5 5 5.5M8 2.5l3 3" />
+              <path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2" />
+            </svg>
+            load
+          </button>
+          <div className="frames">
+            {archive.length} FRAMES<span className="est"> · EST. 2022</span>
+          </div>
         </div>
       </footer>
 
@@ -583,6 +625,14 @@ export default function App() {
         </div>
       )}
 
+      {/* ---------- load-your-work modal ---------- */}
+      <UploadModal
+        open={loadOpen}
+        records={userRecs ?? []}
+        onClose={() => setLoadOpen(false)}
+        onChange={(next) => setUserRecs(next.length ? next : null)}
+      />
+
       {/* ---------- info modal ---------- */}
       {infoOpen && (
         <div className="scrim" onClick={() => setInfoOpen(false)}>
@@ -597,7 +647,7 @@ export default function App() {
               quiet objects — one frame at a time, stopped down to f/4 whenever the light allows. The ring
               you are looking at is the working archive itself: every frame since the first roll.
             </p>
-            <p className="mono">{PHOTOS.length} photographs archived since 2022, across five genres.</p>
+            <p className="mono">{archive.length} photographs archived since 2022, across five genres.</p>
             <a
               className="flink"
               href="https://www.instagram.com/f4photografer"

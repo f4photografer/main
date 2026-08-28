@@ -279,10 +279,41 @@ export const PHOTOS: Photo[] = buildPhotos();
 
 export const pad3 = (n: number) => String(n).padStart(3, '0');
 
+export const GENRES: Genre[] = [...GENRE_ORDER];
+
+/** A capture the photographer loads in through the "Load" panel. */
+export interface UserPhoto {
+  id: string;
+  name: string;
+  genre: Genre;
+  year: string;
+  fmt: Fmt;
+  light: Light;
+  src: string; // full frame (data URL)
+  thumb: string; // ~420px ring copy (data URL)
+}
+
+/** Turn loaded records into ring-ready frames (no crop, no tone). */
+export function recordsToPhotos(recs: UserPhoto[]): Photo[] {
+  const gCounter: Record<string, number> = {};
+  return recs.map((r, i) => ({
+    idx: i,
+    id: r.id,
+    series: 'you',
+    genre: r.genre,
+    year: r.year,
+    fmt: r.fmt,
+    light: r.light,
+    gIndex: (gCounter[r.genre] = (gCounter[r.genre] ?? 0) + 1),
+    src: r.src,
+    thumb: r.thumb,
+  }));
+}
+
 /** Bucket the archive by a filter field, in a sensible order for that field. */
-export function makeGroups(filter: FilterKey): GroupDef[] {
+export function makeGroups(filter: FilterKey, photos: Photo[] = PHOTOS): GroupDef[] {
   const map = new Map<string, Photo[]>();
-  for (const p of PHOTOS) {
+  for (const p of photos) {
     const v = p[filter];
     if (!map.has(v)) map.set(v, []);
     map.get(v)!.push(p);
